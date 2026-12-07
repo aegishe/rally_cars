@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>更好的控制思路：把三条判据换成一次分配</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .deck {
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--color-muted);
+      max-width: 760px;
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Layer stack · 全地形电控原型拆解</p>
+    <h1>更好的控制思路：把三条判据换成一次分配</h1>
+    <p class="deck">这套系统是典型的<strong>过驱动</strong>：空悬、防倾杆、差速锁、EDL、发动机扭矩都能改变同一组轮胎的受力。过驱动系统不该由三套独立阈值各管一段，而应先给一组目标，再做一次带约束的分配。</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="better-stack-title better-stack-desc">
+        <title id="better-stack-title">更好的控制思路：把三条判据换成一次分配</title>
+        <desc id="better-stack-desc">五层堆叠：意图、目标、控制分配、状态估计、感知。控制分配层是原型缺少的一层，负责把姿态与接地目标分给五个执行器并带约束。</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- abstraction direction, left margin -->
+        <line x1="52" y1="408" x2="52" y2="112" stroke="rgba(45,49,66,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="52" y1="112" x2="52" y2="100" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- ── stack shell ── -->
+        <rect x="80" y="96" width="820" height="320" rx="6" fill="#f5f5f5" stroke="rgba(45,49,66,0.24)" stroke-width="1"/>
+
+        <!-- coral layer L3 -->
+        <rect x="81" y="225" width="818" height="62" fill="rgba(191,69,32,0.08)"/>
+        <rect x="80" y="224" width="820" height="64" fill="none" stroke="#bf4520" stroke-width="1"/>
+
+        <!-- internal hairlines -->
+        <line x1="80" y1="160" x2="900" y2="160" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="80" y1="224" x2="900" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="80" y1="288" x2="900" y2="288" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="80" y1="352" x2="900" y2="352" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+
+        <!-- ── L5 意图 ── -->
+        <text x="100" y="132" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">L5</text>
+        <text x="140" y="126" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">意图 · 驾驶员要什么</text>
+        <text x="140" y="146" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">高度选择 · 踏板 · 地形识别</text>
+        <text x="880" y="132" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="end">他：只有一个高度开关</text>
+
+        <!-- ── L4 目标 ── -->
+        <text x="100" y="196" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">L4</text>
+        <text x="140" y="190" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">目标 · 车该是什么姿态</text>
+        <text x="140" y="210" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">侧倾角 → 0 · 四轮载荷均衡 · 轮速差 → 0</text>
+        <text x="880" y="196" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="end">他：三组硬阈值</text>
+
+        <!-- ── L3 分配（coral focal） ── -->
+        <text x="100" y="260" fill="#bf4520" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">L3</text>
+        <text x="140" y="254" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">分配 · 谁来出这份力</text>
+        <text x="140" y="274" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">空悬 · 防倾杆 · 差速锁 · EDL · 扭矩，按优先级与约束分配</text>
+        <text x="880" y="260" fill="#bf4520" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="end">他：没有这一层</text>
+
+        <!-- ── L2 估计 ── -->
+        <text x="100" y="324" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">L2</text>
+        <text x="140" y="318" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">估计 · 看不见的量算出来</text>
+        <text x="140" y="338" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">单轮载荷 · 附着系数 · 坡度 · 滑移率（多传感器融合）</text>
+        <text x="880" y="324" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="end">他：直接读仿真真值</text>
+
+        <!-- ── L1 感知 ── -->
+        <text x="100" y="388" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.10em">L1</text>
+        <text x="140" y="382" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">感知 · 车上有什么信号</text>
+        <text x="140" y="402" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">轮速 · IMU · 悬架行程 · 气囊气压 · 转向角 · 扭矩</text>
+        <text x="880" y="388" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="end">他与实车一致</text>
+
+        <!-- ── footer note ── -->
+        <line x1="40" y1="446" x2="920" y2="446" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="40" y="470" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">分配层要解的是：目标冲突时谁让路（载荷均衡 vs 侧倾支撑）、执行器跟不上时谁补位（锁慢、EDL 快）。</text>
+        <text x="40" y="490" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">约束是硬的：行程、气囊压力、液压油温、制动盘温、各执行器的带宽——这些正是他演示里没有的那部分。</text>
+
+        <!-- ── legend ── -->
+        <line x1="40" y1="512" x2="920" y2="512" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="40" y="534" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND · CORAL = 增量所在</text>
+
+        <rect x="40" y="548" width="26" height="12" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.24)" stroke-width="1"/>
+        <text x="76" y="558" fill="#4f5d75" font-size="11" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">现有层</text>
+
+        <rect x="190" y="548" width="26" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="226" y="558" fill="#4f5d75" font-size="11" font-family="'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">缺的一层</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
