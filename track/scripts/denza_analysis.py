@@ -82,7 +82,7 @@ if __name__ == "__main__":
     ts, vs = load("track/su7_5fps.csv")
     tu, vu = load("track/u9x_5fps.csv")
 
-    denza = analyze("Denza Z Racing", td, vd, 2290 + 75, 0.50, 1180)
+    denza = analyze("Denza Z Racing", td, vd, 2240 + 75, 0.50, 1180)
     su7 = analyze("SU7 Ultra", ts, vs, 2360 + 75, 0.47, 1138)
     u9x = analyze("U9X", tu, vu, 2480 + 75, 0.67, 2220)
 

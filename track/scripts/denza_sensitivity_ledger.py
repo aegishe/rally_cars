@@ -57,7 +57,7 @@ td, vd = load("track/denza_5fps.csv")
 td, vd = clean(td, vd)
 
 print("=== 功率峰值灵敏度 ===")
-for m in (2290, 2365):
+for m in (2240, 2315):
     for cda in (0.40, 0.50, 0.60):
         for half in (0.3, 0.5):
             P, a = power(td, vd, m, cda, half)
@@ -65,7 +65,7 @@ for m in (2290, 2365):
             print(f"m={m} CdA={cda} half={half}: {np.nanmax(P):.0f} kW @t={td[i]:.1f}s v={vd[i]:.0f} "
                   f"a={a[i]:+.2f} -> {np.nanmax(P)/1180*100:.0f}%")
 
-P, a = power(td, vd, 2365, 0.50)
+P, a = power(td, vd, 2315, 0.50)
 print("\n=== 功率最高的点 ===")
 idx = np.argsort(np.where(np.isnan(P), -1e9, P))[-12:][::-1]
 for i in idx:
